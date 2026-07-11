@@ -1,0 +1,2090 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>the computer is mothering</title>
+<style>
+  /* ── 字体 ── */
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Playfair+Display:ital,wght@0,700;1,700&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Noto+Serif+SC:wght@400;700&display=swap');
+
+  /* ── 全局变量 ── */
+  :root {
+    --black:   #0a0a0a;
+    --gold:    #d4a017;
+    --pink:    #ff2d9b;
+    --purple:  #9b30ff;
+    --cyan:    #00ffe7;
+    --cream:   #f5ecd7;
+    --red:     #e8002a;
+    --font-display: 'Playfair Display', 'Noto Serif SC', serif;
+    --font-mono:    'Space Mono', monospace;
+    --font-body:    'Noto Serif SC', serif;
+  }
+
+  /* ── 重置 ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--cream);
+    font-family: var(--font-body);
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* ── 滚动条 ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--black); }
+  ::-webkit-scrollbar-thumb { background: var(--pink); }
+
+  /* ── 闪烁动画 ── */
+  @keyframes flicker {
+    0%,100% { opacity: 1; }
+    92%      { opacity: 1; }
+    93%      { opacity: .4; }
+    94%      { opacity: 1; }
+    96%      { opacity: .1; }
+    97%      { opacity: 1; }
+  }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+  }
+  @keyframes drift {
+    0%,100% { transform: rotate(-2deg) translateY(0); }
+    50%      { transform: rotate(2deg) translateY(-8px); }
+  }
+  @keyframes neon-pulse {
+    0%,100% { text-shadow: 0 0 10px var(--pink), 0 0 30px var(--pink), 0 0 60px var(--purple); }
+    50%      { text-shadow: 0 0 5px var(--pink), 0 0 15px var(--purple); }
+  }
+  @keyframes scanline {
+    0%   { top: -5%; }
+    100% { top: 105%; }
+  }
+
+  /* ── TICKER TAPE ── */
+  .ticker-wrap {
+    width: 100%;
+    background: var(--pink);
+    padding: 6px 0;
+    overflow: hidden;
+    position: sticky;
+    top: 0;
+    z-index: 999;
+    border-bottom: 2px solid var(--gold);
+  }
+  .ticker {
+    display: flex;
+    width: max-content;
+    animation: marquee 28s linear infinite;
+    white-space: nowrap;
+  }
+  .ticker span {
+    font-family: var(--font-mono);
+    font-size: .75rem;
+    color: var(--black);
+    padding: 0 2rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .ticker span::before { content: '✦ '; }
+
+  /* ── BALLROOM STAGE HEADER ── */
+  #stage {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4rem 2rem;
+    background:
+      radial-gradient(ellipse at 50% 30%, rgba(180,10,30,.55) 0%, rgba(100,0,10,.3) 45%, transparent 70%),
+      radial-gradient(ellipse at 50% 100%, rgba(80,0,10,.6) 0%, transparent 60%),
+      repeating-linear-gradient(
+        0deg,
+        transparent 0px,
+        transparent 3px,
+        rgba(0,0,0,.08) 3px,
+        rgba(0,0,0,.08) 4px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        transparent 0px,
+        transparent 3px,
+        rgba(0,0,0,.05) 3px,
+        rgba(0,0,0,.05) 4px
+      ),
+      linear-gradient(180deg, #1a0005 0%, #3d0010 30%, #2a000a 65%, #0f0002 100%);
+    overflow: hidden;
+  }
+
+  /* curtain panels */
+  #stage::before, #stage::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    width: 18%;
+    height: 100%;
+    background:
+      repeating-linear-gradient(
+        to right,
+        rgba(255,255,255,.03) 0px,
+        rgba(255,255,255,.03) 1px,
+        transparent 1px,
+        transparent 18px
+      ),
+      repeating-linear-gradient(
+        to bottom,
+        #110011 0px,
+        #2a002a 30px,
+        #1a001a 60px,
+        #330033 90px,
+        #110011 120px
+      );
+    z-index: 0;
+    opacity: .92;
+    box-shadow: inset 0 0 40px rgba(0,0,0,.6);
+  }
+  #stage::before {
+    left: 0;
+    clip-path: polygon(0 0, 100% 0, 75% 100%, 0 100%);
+    border-right: 2px solid rgba(212,160,23,.35);
+  }
+  #stage::after {
+    right: 0;
+    clip-path: polygon(25% 0, 100% 0, 100% 100%, 0 100%);
+    border-left: 2px solid rgba(212,160,23,.35);
+  }
+
+  /* curtain fringe (top pelmet) */
+  .curtain-top {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 28px;
+    z-index: 3;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .curtain-top::before {
+    content: '';
+    display: block;
+    height: 8px;
+    background: linear-gradient(to right,
+      var(--gold) 0%, #b8860b 30%, var(--gold) 50%, #b8860b 70%, var(--gold) 100%
+    );
+    box-shadow: 0 2px 8px rgba(212,160,23,.5);
+  }
+  /* SVG tassel row */
+  .curtain-top::after {
+    content: '';
+    display: block;
+    height: 20px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect x='9' y='0' width='2' height='14' fill='%23d4a017' opacity='.7'/%3E%3Cellipse cx='10' cy='16' rx='3' ry='4' fill='%23d4a017' opacity='.6'/%3E%3C/svg%3E");
+    background-repeat: repeat-x;
+    background-size: 20px 20px;
+  }
+
+  /* curtain side panels (extra left/right glow) */
+  .curtain-left, .curtain-right {
+    position: absolute;
+    top: 0;
+    width: 18%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .curtain-left {
+    left: 0;
+    background: linear-gradient(to right,
+      rgba(60,0,60,.55) 0%,
+      rgba(40,0,40,.2) 70%,
+      transparent 100%
+    );
+  }
+  .curtain-right {
+    right: 0;
+    background: linear-gradient(to left,
+      rgba(60,0,60,.55) 0%,
+      rgba(40,0,40,.2) 70%,
+      transparent 100%
+    );
+  }
+
+  /* scanline */
+  #stage .scanline {
+    position: absolute;
+    left: 0; width: 100%; height: 3px;
+    background: linear-gradient(to bottom, transparent, rgba(0,255,231,.15), transparent);
+    animation: scanline 4s linear infinite;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .stage-content { position: relative; z-index: 2; text-align: center; }
+
+  .pre-title {
+    font-family: var(--font-mono);
+    font-size: .7rem;
+    letter-spacing: .25em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  h1.title {
+    font-family: var(--font-display);
+    font-size: clamp(2.8rem, 7vw, 6rem);
+    font-weight: 700;
+    line-height: 1.05;
+    color: var(--cream);
+    animation: flicker 8s infinite, neon-pulse 3s ease-in-out infinite;
+    margin-bottom: .5rem;
+  }
+  h1.title em {
+    color: var(--pink);
+    font-style: italic;
+  }
+
+  .subtitle-en {
+    font-family: var(--font-mono);
+    font-size: clamp(.75rem, 1.5vw, 1rem);
+    color: var(--purple);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    margin-bottom: 2.5rem;
+  }
+
+  .hayles-quote {
+    max-width: 560px;
+    margin: 0 auto 3rem;
+    font-size: .95rem;
+    line-height: 1.8;
+    color: #c9b89a;
+    border-left: 3px solid var(--gold);
+    padding-left: 1.2rem;
+    text-align: left;
+    font-style: italic;
+  }
+  .hayles-quote cite {
+    display: block;
+    margin-top: .6rem;
+    font-size: .75rem;
+    font-family: var(--font-mono);
+    color: var(--gold);
+    font-style: normal;
+    letter-spacing: .08em;
+  }
+  .stage-quote {
+    border-left: none !important;
+    padding-left: 0 !important;
+    text-align: center;
+    position: relative;
+    padding-top: 2.5rem;
+  }
+  .stage-quote::before {
+    content: '\201C';
+    position: absolute;
+    top: -.2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--font-display);
+    font-size: 5rem;
+    line-height: 1;
+    color: var(--gold);
+    opacity: .25;
+    pointer-events: none;
+  }
+
+  /* collage sticker badges */
+  .badge-cluster {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .6rem;
+    justify-content: center;
+    margin-bottom: 2.5rem;
+  }
+  .badge {
+    font-family: var(--font-mono);
+    font-size: .65rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    padding: .3rem .8rem;
+    border: 1px solid currentColor;
+    animation: drift 5s ease-in-out infinite;
+  }
+  .badge:nth-child(odd)  { animation-delay: -2s; }
+  .badge:nth-child(3n)   { animation-delay: -4s; transform: rotate(1.5deg); }
+  .badge.pink   { color: var(--pink);   border-color: var(--pink); }
+  .badge.gold   { color: var(--gold);   border-color: var(--gold); }
+  .badge.cyan   { color: var(--cyan);   border-color: var(--cyan); }
+  .badge.purple { color: var(--purple); border-color: var(--purple); }
+  .badge.red    { color: var(--red);    border-color: var(--red); }
+
+  .scroll-cue {
+    font-family: var(--font-mono);
+    font-size: .65rem;
+    letter-spacing: .2em;
+    color: var(--pink);
+    text-transform: uppercase;
+    animation: flicker 2.5s infinite;
+  }
+
+  /* ── NAV (CATEGORY RUNWAY) ── */
+  nav#runway {
+    position: sticky;
+    top: 36px;
+    z-index: 100;
+    background: rgba(10,10,10,.92);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid #2a2a2a;
+    border-top: 1px solid #2a2a2a;
+    padding: .6rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  nav#runway::-webkit-scrollbar { display: none; }
+  nav#runway .nav-label {
+    font-family: var(--font-mono);
+    font-size: .6rem;
+    color: var(--gold);
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  nav#runway a {
+    font-family: var(--font-mono);
+    font-size: .7rem;
+    color: var(--cream);
+    text-decoration: none;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    padding: .3rem .6rem;
+    border: 1px solid transparent;
+    transition: all .2s;
+  }
+  nav#runway a:hover, nav#runway a.active {
+    color: var(--black);
+    background: var(--pink);
+    border-color: var(--pink);
+  }
+
+  /* ── SECTIONS ── */
+  .section-wrap {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 5rem 2rem;
+  }
+
+  .category-title {
+    font-family: var(--font-mono);
+    font-size: .65rem;
+    letter-spacing: .3em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+  .category-title.pink   { color: var(--pink); }
+  .category-title.gold   { color: var(--gold); }
+  .category-title.purple { color: var(--purple); }
+  .category-title.cyan   { color: var(--cyan); }
+
+  h2.section-heading {
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    font-weight: 700;
+    line-height: 1.15;
+    margin-bottom: 1.5rem;
+  }
+
+  .section-intro {
+    font-size: 1rem;
+    line-height: 1.9;
+    color: #c9b89a;
+    margin-bottom: 2rem;
+    max-width: 100%;
+    text-indent: 2em;
+  }
+
+  /* divider */
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--gold), transparent);
+    margin: 5rem 0;
+    opacity: .4;
+  }
+
+  /* ── COLLAGE CARDS ── */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.5rem;
+    margin-top: 2rem;
+  }
+  .card {
+    border: 1px solid #2a2a2a;
+    padding: 1.4rem;
+    position: relative;
+    transition: transform .25s, border-color .25s;
+  }
+  .card:hover {
+    transform: translateY(-4px) rotate(.3deg);
+    border-color: var(--pink);
+  }
+  .card::before {
+    content: attr(data-num);
+    position: absolute;
+    top: -14px; left: 1rem;
+    font-family: var(--font-mono);
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--pink);
+    opacity: .15;
+    line-height: 1;
+    pointer-events: none;
+  }
+  .card-tag {
+    font-family: var(--font-mono);
+    font-size: .6rem;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: .6rem;
+  }
+  .card h3 {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: .6rem;
+    color: var(--cream);
+  }
+  .card p {
+    font-size: .85rem;
+    line-height: 1.7;
+    color: #a89880;
+  }
+
+  /* ── DIALECTIC KNOT VISUAL ── */
+  .knot-box {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 1.5rem;
+    margin: 3rem 0;
+    padding: 2rem;
+    border: 1px solid #2a2a2a;
+    position: relative;
+    overflow: hidden;
+  }
+  .knot-box::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 50%, rgba(155,48,255,.06), transparent 70%);
+    pointer-events: none;
+  }
+  .knot-pole {
+    text-align: center;
+  }
+  .knot-pole .pole-label {
+    font-family: var(--font-mono);
+    font-size: .65rem;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: .5rem;
+  }
+  .knot-pole .pole-word {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 700;
+    font-style: italic;
+  }
+  .knot-pole.left .pole-word  { color: var(--pink); }
+  .knot-pole.right .pole-word { color: var(--cyan); }
+  .knot-center {
+    text-align: center;
+    padding: .8rem 1.2rem;
+    border: 1px solid var(--purple);
+    animation: neon-pulse 3s ease-in-out infinite;
+  }
+  .knot-center .knot-symbol {
+    font-family: var(--font-mono);
+    font-size: .6rem;
+    letter-spacing: .2em;
+    color: var(--purple);
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: .3rem;
+  }
+  .knot-center .knot-word {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-style: italic;
+    color: var(--purple);
+  }
+
+  /* ── DIALECTIC CASCADE (Cryptonomicon 4-stage) ── */
+  .dialectic-cascade {
+    margin: 2.5rem 0;
+    padding: 2rem 1.5rem;
+    border: 1px solid #2a2a2a;
+    background: rgba(10,10,10,.4);
+    position: relative;
+    overflow: hidden;
+  }
+  .dialectic-cascade::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 30% 50%, rgba(155,48,255,.04), transparent 70%);
+    pointer-events: none;
+  }
+  .cascade-stage {
+    padding: 1rem;
+    border: 1px solid rgba(255,255,255,.04);
+    position: relative;
+    transition: border-color .3s;
+  }
+  .cascade-stage:hover {
+    border-color: rgba(255,255,255,.12);
+  }
+  .cascade-stage.final {
+    border-color: rgba(255,45,155,.15);
+  }
+  .cascade-stage.final:hover {
+    border-color: rgba(255,45,155,.35);
+  }
+  .cascade-stage .stage-num {
+    font-family: var(--font-mono);
+    font-size: .5rem;
+    letter-spacing: .15em;
+    color: #555;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: .4rem;
+  }
+  .cascade-stage.final .stage-num {
+    color: var(--pink);
+    font-size: .7rem;
+  }
+  .cascade-stage .stage-pair {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-bottom: .8rem;
+    flex-wrap: wrap;
+  }
+  .cascade-stage .stage-pair .pole {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .cascade-stage .stage-pair .pole small {
+    font-family: var(--font-mono);
+    font-size: .55rem;
+    font-weight: 400;
+    letter-spacing: .1em;
+    display: block;
+    opacity: .7;
+  }
+  .cascade-stage .stage-pair .pole.pink { color: var(--pink); }
+  .cascade-stage .stage-pair .pole.cyan { color: var(--cyan); }
+  .cascade-stage .stage-pair .vs {
+    font-family: var(--font-mono);
+    font-size: 1.2rem;
+    color: var(--gold);
+    opacity: .6;
+  }
+  .cascade-stage .stage-pair.knot .vs {
+    color: var(--pink);
+    font-size: 1.5rem;
+    opacity: 1;
+    animation: neon-pulse 2.5s ease-in-out infinite;
+  }
+  .cascade-stage .stage-desc {
+    font-size: .82rem;
+    line-height: 1.7;
+    color: #9a8a70;
+    max-width: 100%;
+    margin: 0 auto;
+  }
+  .cascade-stage.final .stage-desc {
+    color: #ba9a80;
+  }
+  .cascade-stage.final .stage-desc em {
+    color: var(--pink);
+    font-style: italic;
+  }
+  .cascade-arrow {
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: .6rem;
+    color: var(--purple);
+    letter-spacing: .15em;
+    padding: .4rem 0;
+    opacity: .5;
+  }
+
+  /* ── THOUGHT STREAM (母亲—计算机隐喻的漂流思绪) ── */
+  .thought-stream {
+    margin: 1.5rem 0 2rem;
+    padding: .8rem 0;
+    overflow: hidden;
+    position: relative;
+    height: 220px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    mask-image: linear-gradient(to right, transparent 2%, #000 12%, #000 88%, transparent 98%);
+    -webkit-mask-image: linear-gradient(to right, transparent 2%, #000 12%, #000 88%, transparent 98%);
+  }
+  .thought-stream .ts-line {
+    display: block;
+    font-family: var(--fn, var(--font-mono));
+    font-size: var(--fs, .85rem);
+    letter-spacing: .06em;
+    color: var(--c, var(--cream));
+    white-space: nowrap;
+    width: max-content;
+    animation:
+      ts-scroll var(--dur, 20s) linear infinite,
+      ts-flicker var(--flk, 3s) ease-in-out infinite;
+    animation-direction: var(--ad, normal);
+    opacity: var(--o, .65);
+    text-shadow:
+      0 0 3px rgba(255,255,255,.15),
+      0 0 7px var(--c),
+      0 0 14px var(--c);
+  }
+  .thought-stream .ts-line:nth-child(odd) {
+    padding-left: 8%;
+  }
+  .thought-stream .ts-line:nth-child(even) {
+    padding-left: 25%;
+  }
+  .thought-stream .ts-line:nth-child(2) { --flk: 3.7s; }
+  .thought-stream .ts-line:nth-child(3) { --flk: 2.4s; }
+  .thought-stream .ts-line:nth-child(4) { --flk: 4.2s; }
+  .thought-stream .ts-line:nth-child(5) { --flk: 2.8s; }
+
+  @keyframes ts-scroll {
+    0%   { transform: translateX(calc(var(--dir, -1) * 8%)); }
+    100% { transform: translateX(calc(var(--dir, -1) * -100%)); }
+  }
+  @keyframes ts-flicker {
+    0%, 100% { opacity: var(--o, .65); text-shadow: 0 0 3px rgba(255,255,255,.1), 0 0 5px var(--c); }
+    25%      { opacity: calc(var(--o, .65) + .2); text-shadow: 0 0 4px rgba(255,255,255,.25), 0 0 10px var(--c), 0 0 20px var(--c); }
+    50%      { opacity: calc(var(--o, .65) - .1); text-shadow: 0 0 2px rgba(255,255,255,.05), 0 0 3px var(--c); }
+    75%      { opacity: calc(var(--o, .65) + .15); text-shadow: 0 0 4px rgba(255,255,255,.2), 0 0 8px var(--c), 0 0 16px var(--c); }
+  }
+
+  /* ── HYPERTEXT LEXIA (Patchwork Girl) ── */
+  .hypertext-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .6rem;
+    margin: 1.2rem 0 1rem;
+    padding: 1rem;
+    background: rgba(255,45,155,.02);
+    border: 1px dashed rgba(255,45,155,.15);
+    position: relative;
+  }
+  .hypertext-box .lexia {
+    padding: .6rem .8rem;
+    border: 1px solid rgba(255,255,255,.06);
+    background: rgba(10,10,10,.6);
+    transition: border-color .3s, transform .3s;
+    font-size: .78rem;
+    line-height: 1.5;
+    color: #b0a088;
+  }
+  .hypertext-box .lexia:hover {
+    border-color: var(--pink);
+    transform: translateX(2px);
+  }
+  .hypertext-box .lexia-main {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: .8rem;
+    border-color: rgba(255,45,155,.2);
+  }
+  .hypertext-box .lexia-main .lexia-title {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-style: italic;
+    color: var(--cream);
+    display: block;
+    animation: neon-pulse 3s ease-in-out infinite;
+  }
+  .hypertext-box .lexia .lexia-tag {
+    font-family: var(--font-mono);
+    font-size: .55rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--pink);
+    display: block;
+    margin-bottom: .2rem;
+  }
+  .flk-word {
+    animation: flk-glow 2.5s ease-in-out infinite;
+    color: var(--flk-c, var(--pink));
+  }
+  @keyframes flk-glow {
+    0%, 100% { text-shadow: 0 0 3px var(--flk-c); opacity: .8; }
+    50%      { text-shadow: 0 0 10px var(--flk-c), 0 0 20px var(--flk-c); opacity: 1; }
+  }
+  .click-hint {
+    font-family: var(--font-mono);
+    font-size: .55rem;
+    letter-spacing: .08em;
+    color: #fff;
+    animation: click-flash 1.2s ease-in-out infinite;
+  }
+  @keyframes click-flash {
+    0%, 100% { opacity: 1; text-shadow: 0 0 4px rgba(255,255,255,.3); }
+    50%      { opacity: .3; text-shadow: 0 0 8px rgba(255,255,255,.6), 0 0 16px #fff; }
+  }
+
+  /* ── CASE STUDY (tape-and-tear collage) ── */
+  .case-block {
+    border-left: 4px solid var(--gold);
+    padding: 1.2rem 1.5rem;
+    margin: 2rem 0;
+    background: rgba(212,160,23,.04);
+    position: relative;
+  }
+  .case-block .case-label {
+    font-family: var(--font-mono);
+    font-size: .6rem;
+    letter-spacing: .2em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: .6rem;
+  }
+  .case-block h3 {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    margin-bottom: .6rem;
+    color: var(--cream);
+  }
+  .case-block p {
+    font-size: 1rem;
+    line-height: 1.9;
+    color: #c9b89a;
+  }
+  .case-block .case-arrow {
+    font-family: var(--font-mono);
+    font-size: .7rem;
+    color: var(--pink);
+    letter-spacing: .1em;
+    margin-top: .8rem;
+    text-transform: uppercase;
+  }
+
+  /* ── INTERACTIVE: SPECTRUM ── */
+  .spectrum-wrap {
+    margin: 3rem 0;
+    padding: 2rem;
+    border: 1px solid #2a2a2a;
+  }
+  .spectrum-label {
+    font-family: var(--font-mono);
+    font-size: .65rem;
+    letter-spacing: .2em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 1.2rem;
+    display: block;
+  }
+  .spectrum-track {
+    position: relative;
+    height: 4px;
+    background: linear-gradient(to right, var(--pink), var(--purple), var(--cyan));
+    margin: 2.5rem 0 1rem;
+    border-radius: 2px;
+  }
+  .spectrum-pin {
+    position: absolute;
+    transform: translateX(-50%);
+    top: -22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: default;
+  }
+  .spectrum-pin .pin-name {
+    font-family: var(--font-mono);
+    font-size: .55rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    padding: .15rem .4rem;
+    background: var(--black);
+    border: 1px solid currentColor;
+  }
+  .spectrum-pin .pin-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    margin-top: 22px;
+  }
+  .spectrum-pin.pink   { color: var(--pink);   }
+  .spectrum-pin.gold   { color: var(--gold);   }
+  .spectrum-pin.cyan   { color: var(--cyan);   }
+  .spectrum-pin.purple { color: var(--purple); }
+  .spectrum-pin.red    { color: var(--red);    }
+  .spectrum-end-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: .6rem;
+    color: #666;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    margin-top: .4rem;
+  }
+  .hayles-outside {
+    margin-top: 1.5rem;
+    font-family: var(--font-mono);
+    font-size: .7rem;
+    color: var(--pink);
+    letter-spacing: .1em;
+  }
+  .hayles-outside span {
+    background: var(--pink);
+    color: var(--black);
+    padding: .15rem .5rem;
+    font-weight: 700;
+  }
+
+  /* ── MEZANGELLE DISPLAY ── */
+  .mez-block {
+    font-family: var(--font-mono);
+    font-size: .85rem;
+    line-height: 2;
+    padding: 2rem;
+    background: #050510;
+    border: 1px solid var(--purple);
+    position: relative;
+    overflow: hidden;
+    margin: 2rem 0;
+  }
+  .mez-block::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(155,48,255,.04) 2px,
+      rgba(155,48,255,.04) 4px
+    );
+    pointer-events: none;
+  }
+  .mez-block .mez-line { display: block; }
+  .mez-block .mez-code { color: var(--cyan); }
+  .mez-block .mez-nat  { color: var(--cream); }
+  .mez-block .mez-bleed{ color: var(--pink); animation: flicker 3s infinite; }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid #1a1a1a;
+    padding: 3rem 2rem;
+    text-align: center;
+  }
+  footer .foot-title {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-style: italic;
+    color: var(--gold);
+    margin-bottom: .6rem;
+  }
+  footer .foot-meta {
+    font-family: var(--font-mono);
+    font-size: .65rem;
+    letter-spacing: .15em;
+    color: #555;
+    text-transform: uppercase;
+  }
+
+  /* ── NEON SIGN TITLE ── */
+  @keyframes neon-cyan-flicker {
+    0%,19%,21%,23%,25%,54%,56%,100% {
+      color: var(--cyan);
+      text-shadow:
+        0 0 4px #fff, 0 0 11px #fff,
+        0 0 19px #fff, 0 0 40px var(--cyan),
+        0 0 80px var(--cyan), 0 0 90px var(--cyan);
+    }
+    20%,24%,55% {
+      color: rgba(0,255,231,.25);
+      text-shadow: none;
+    }
+  }
+  @keyframes neon-pink-flicker {
+    0%,18%,22%,26%,52%,58%,100% {
+      color: var(--pink);
+      text-shadow:
+        0 0 4px #fff, 0 0 11px #fff,
+        0 0 19px #fff, 0 0 40px var(--pink),
+        0 0 80px var(--pink), 0 0 90px #c2185b;
+    }
+    19%,23%,53% {
+      color: rgba(255,45,155,.25);
+      text-shadow: none;
+    }
+  }
+
+  h1.neon-title {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .05em;
+    margin-bottom: 1.2rem;
+    line-height: 1;
+  }
+  .nt-row {
+    display: flex;
+    align-items: baseline;
+    gap: .2em;
+  }
+  .nt-prefix {
+    font-family: var(--font-mono);
+    font-size: clamp(1.8rem, 4vw, 3.2rem);
+    color: rgba(245,236,215,.75);
+    letter-spacing: .1em;
+  }
+  .nt-computer {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3.5rem, 9vw, 8rem);
+    letter-spacing: .06em;
+    color: var(--cyan);
+    text-shadow:
+      0 0 4px #fff, 0 0 11px #fff,
+      0 0 19px #fff, 0 0 40px var(--cyan),
+      0 0 80px var(--cyan), 0 0 90px var(--cyan);
+    animation: neon-cyan-flicker 7s infinite;
+  }
+  .nt-mothering {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3rem, 8vw, 7rem);
+    font-style: italic;
+    font-weight: 700;
+    color: var(--pink);
+    text-shadow:
+      0 0 4px #fff, 0 0 11px #fff,
+      0 0 19px #fff, 0 0 40px var(--pink),
+      0 0 80px var(--pink), 0 0 90px #c2185b;
+    animation: neon-pink-flicker 7s infinite;
+    animation-delay: -3s;
+  }
+  .subtitle-zh {
+    font-family: var(--font-body);
+    font-size: clamp(.75rem, 1.6vw, 1rem);
+    color: var(--gold);
+    letter-spacing: .22em;
+    margin-bottom: 2rem;
+    opacity: .65;
+  }
+
+  /* ── COLLAGE IMAGES ── */
+  .img-wrap {
+    float: right;
+    margin: 0 0 1.5rem 2rem;
+    max-width: 260px;
+    position: relative;
+  }
+  .img-wrap.left {
+    float: left;
+    margin: 0 2rem 1.5rem 0;
+  }
+  .img-wrap img {
+    width: 100%;
+    display: block;
+    filter: saturate(.65) contrast(1.1) brightness(.95);
+    border: 1px solid #2a2a2a;
+    transition: filter .4s, transform .4s;
+  }
+  .img-wrap img:hover {
+    filter: saturate(1) contrast(1.05) brightness(1);
+    transform: scale(1.02) rotate(-.5deg);
+  }
+  .img-wrap .img-cap {
+    font-family: var(--font-mono);
+    font-size: .55rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: #444;
+    margin-top: .4rem;
+    display: block;
+  }
+  .clearfix::after { content: ''; display: table; clear: both; }
+
+  /* ── CELLULAR AUTOMATON / GALLERY PAIR ── */
+  .ca-pair {
+    float: right;
+    display: flex;
+    gap: 1rem;
+    margin: .3rem 0 1.5rem 2rem;
+    max-width: 480px;
+    width: 100%;
+  }
+  .ca-pair .ca-wrap {
+    flex: 1;
+    border: 1px solid #2a2a2a;
+    overflow: hidden;
+    transform: rotate(.8deg);
+    min-width: 0;
+  }
+  .ca-pair .ca-wrap canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    background: #050505;
+  }
+  .ca-pair .ca-wrap .ca-label,
+  .ca-pair .img-cap {
+    font-family: var(--font-mono);
+    font-size: .55rem;
+    letter-spacing: .08em;
+    color: #555;
+    margin-top: .5rem;
+    display: block;
+    text-align: center;
+    line-height: 1.5;
+    padding: 0 .4rem .4rem;
+  }
+  .ca-pair .gol-wrap {
+    flex: 1;
+    border: 1px solid #2a2a2a;
+    overflow: hidden;
+    transform: rotate(-.5deg);
+    min-width: 0;
+  }
+  .ca-pair .gol-wrap img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .ca-pair .gol-wrap .img-cap {
+    margin-top: .4rem;
+  }
+
+  @media (max-width: 700px) {
+    .ca-pair { flex-direction: column; max-width: 280px; }
+  }
+
+  /* ── responsive ── */
+  @media (max-width: 600px) {
+    .knot-box { grid-template-columns: 1fr; }
+    .knot-center { border: 1px solid var(--purple); }
+    nav#runway { gap: 1rem; }
+  }
+</style></style>
+</head>
+<body>
+<!-- TICKER TAPE -->
+<div class="ticker-wrap" role="marquee" aria-label="关键词跑马灯">
+  <div class="ticker">
+    <span>Intermediation</span><span>Oxymoronic Knot</span><span>Materiality</span>
+    <span>Digital Subject</span><span>Flickering Signifier</span><span>Technosymbiosis</span>
+    <span>Cognitive Assemblage</span>
+    <span>Intermediation</span><span>Oxymoronic Knot</span><span>Materiality</span>
+    <span>Digital Subject</span><span>Flickering Signifier</span><span>Technosymbiosis</span>
+    <span>Cognitive Assemblage</span>
+  </div>
+</div>
+
+<!-- BALLROOM STAGE HEADER -->
+<header id="stage" aria-label="主标题舞台">
+  <canvas id="glitter-canvas" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;opacity:.85"></canvas>
+  <div class="curtain-top" aria-hidden="true"></div>
+  <div class="curtain-left" aria-hidden="true"></div>
+  <div class="curtain-right" aria-hidden="true"></div>
+  <div class="scanline" aria-hidden="true"></div>
+  <div class="stage-content">
+    <p class="pre-title">The Category Is&nbsp;·&nbsp;Katherine Hayles</p>
+    <h1 class="neon-title" aria-label="the computer is mothering">
+      <span class="nt-row">
+        <span class="nt-prefix">the</span>
+        <span class="nt-computer">COMPUTER</span>
+      </span>
+      <span class="nt-row">
+        <span class="nt-prefix">is</span>
+        <span class="nt-mothering">mothering</span>
+      </span>
+    </h1>
+    <blockquote class="hayles-quote stage-quote">
+      "Metaphor is for most people a device of the poetic imagination and the rhetorical flourish—a matter of extraordinary rather than ordinary language. [...] We have found, on the contrary, that metaphor is pervasive in everyday life, not just in language but in thought and action. Our ordinary conceptual system, in terms of which we both think and act, is fundamentally metaphorical in nature."
+      <cite>— George Lakoff &amp; Mark Johnson, Metaphors We Live By (1980)</cite>
+    </blockquote>
+    <p class="scroll-cue">▼ &nbsp; Walk the Runway &nbsp; ▼</p>
+  </div>
+</header>
+
+<!-- NAV -->
+<nav id="runway" aria-label="章节导航">
+  <span class="nav-label">Categories ›</span>
+  <a href="#prologue">开场</a>
+  <a href="#theory">Part I &nbsp;理论</a>
+  <a href="#empirical">Part II &nbsp;证据</a>
+  <a href="#future">Part III &nbsp; 发展</a>
+  <a href="#references">Part IV &nbsp; 致谢</a>
+</nav>
+<main>
+
+<!-- ══ PROLOGUE: OXYMORONIC KNOT ══ -->
+<section id="prologue">
+  <div class="section-wrap">
+    <p class="category-title pink">Opening the Ball &nbsp;·&nbsp; 开场陈词</p>
+    <h2 class="section-heading">Oxymoronic Knot<br>矛盾修辞的纽结</h2>
+
+    <!-- FLOATING THOUGHTS: 母亲—计算机隐喻的漂流思绪 -->
+    <div class="thought-stream" aria-label="母亲—计算机隐喻的漂流思绪">
+      <span class="ts-line" style="--dur:18s;--dir:-1;--c:#f0d080;--fs:1rem;--o:.75;--fn:var(--font-display)">我的祖母在1944年被称为'computer'。她用手算弹道，用铅笔和纸。</span>
+      <span class="ts-line" style="--dur:22s;--dir:1;--c:#ff9ec4;--fs:1.15rem;--o:.8;--fn:'Bebas Neue',sans-serif">我们生活的世界来自于自然母亲还是宇宙母版？</span>
+      <span class="ts-line" style="--dur:16s;--dir:-1;--c:#80e8e0;--fs:.8rem;--o:.55;--fn:var(--font-mono)">我能否依恋一个肉身消失、意识上传的母亲？</span>
+      <span class="ts-line" style="--dur:20s;--dir:1;--c:#c9a0f0;--fs:1.05rem;--o:.7;--fn:var(--font-body)">我可以在机器人的照料下健康成长吗？</span>
+      <span class="ts-line" style="--dur:17s;--dir:-1;--c:#f09080;--fs:.92rem;--o:.6;--fn:var(--font-display)">我对母亲的爱，能被重写为一行代码吗？</span>
+    </div>
+
+    <p class="section-intro">
+      "我的母亲是计算机"是一个矛盾修辞（oxymoron）：母亲是血肉、生育、不可替代的具身亲缘；计算机是离散、可复制、去语境化的逻辑机器。两者在字面上无法共存。对立的两极被如此紧密地缠绕在一起，以至于无法被分开，但也从未被统一为单一实体。
+    </p>
+
+    <!-- CRYPTONOMICON: THE DIALECTIC IN ACTION -->
+    <p class="category-title gold" style="margin-top:3rem">案例入口 &nbsp;·&nbsp; Cryptonomicon</p>
+    <p class="section-intro">
+      即便一本印刷小说在视觉上完全传统，不像超文本或电子文学那样直接在屏幕上展示数字形式，数字技术是否仍会在文本的深层结构上留下痕迹？
+    </p>
+    <p class="section-intro">
+      Hayles 指出，Neal Stephenson 的 Cryptonomicon（1999）的叙事结构、信息组织方式和深层辩证动态都带着数字编辑实践的物质烙印。要识别这些痕迹，需要一种不只看屏幕或页面、而是追踪编码与语言之间的交汇地带（trading zones）的分析方法。
+    </p>
+    <p class="section-intro">
+      在这本书中，Hayles 识别出一个四阶辩证结构：每个阶段都有一对不可消解的对立项反复博弈，且不达成稳定综合。
+    </p>
+
+    <div class="img-wrap" style="transform:rotate(1.8deg);max-width:200px">
+      <img src="Cryptonomicon.jpg" alt="Neal Stephenson, Cryptonomicon" loading="lazy">
+      <span class="img-cap">Stephenson &middot; Cryptonomicon (1999)</span>
+    </div>
+
+    <!-- DIALECTIC CASCADE VISUAL -->
+    <div class="dialectic-cascade" aria-label="辩证四阶段递进示意图">
+      <div class="cascade-stage">
+        <span class="stage-num">①</span>
+        <div class="stage-pair">
+          <span class="pole pink">抽象代码<br><small>Abstract Code</small></span>
+          <span class="vs">⇄</span>
+          <span class="pole cyan">动物欲望<br><small>Animal Appetite</small></span>
+        </div>
+        <p class="stage-desc">Lawrence Waterhouse的"数学X光视角"看透世界，却遭到Bobby Shaftoe噩梦中噬人科莫多龙的反扑——粪便意象大量出现于密码行动旁，物质性对抽象代码持续干扰。</p>
+      </div>
+      <div class="cascade-arrow" aria-hidden="true">▼</div>
+      <div class="cascade-stage">
+        <span class="stage-num">②</span>
+        <div class="stage-pair">
+          <span class="pole pink">可执行代码<br><small>Performative Code</small></span>
+          <span class="vs">⇄</span>
+          <span class="pole cyan">修辞语言<br><small>Figurative Language</small></span>
+        </div>
+        <p class="stage-desc">代码不仅表达概念，更在机器中引发行动；然而Stephenson在《命令行》中以大量比喻（Morlock/Eloi）论证Unix的透明性——论证手段本身依赖修辞，修辞本质上是遮蔽而非揭示。</p>
+      </div>
+      <div class="cascade-arrow" aria-hidden="true">▼</div>
+      <div class="cascade-stage">
+        <span class="stage-num">③</span>
+        <div class="stage-pair">
+          <span class="pole pink">好黑客<br><small>Good Hackers</small></span>
+          <span class="vs">⇄</span>
+          <span class="pole cyan">邪恶欺骗者<br><small>Evil Deceivers</small></span>
+        </div>
+        <p class="stage-desc">"代码兄弟会"（Brotherhood of Code）以密码学能力为纽带跨国结盟，反抗追名逐利的官僚和腐败将军。但Randy与Avi的创业冲动同时混合了理想主义与贪婪——善与恶的边界在商业语境中再次模糊。</p>
+      </div>
+      <div class="cascade-arrow" aria-hidden="true">▼</div>
+    </div>
+
+
+    <blockquote class="hayles-quote" style="border-left:none;padding-left:0;text-align:center;border-top:1px solid rgba(212,160,23,.2);border-bottom:1px solid rgba(212,160,23,.2);padding:1.2rem 0;margin-top:2.5rem">
+      "the metaphorical structuring involved here is partial, not total. If it were total, one concept would actually be the other, not merely be understood in terms of it."
+      <cite>— George Lakoff &amp; Mark Johnson, Metaphors We Live By (1980)</cite>
+    </blockquote>
+
+    <p class="section-intro" style="margin-top:2rem">
+      一部讲述信息与代码的小说，其每一个关键转折都必须依靠肉身的狼狈、语言的失控、命名的仓促才能完成。代码与语言、表演性与修辞性、物质与抽象的范畴反复缠绕，却从未上升为统一，而成为充满张力的矛盾修辞的纽结。
+    </p>
+    <p class="section-intro">
+      隐喻是人借以组织和理解经验的基本认知结构：概念系统在何种程度上被隐喻性地构造，直接决定了经验中哪些方面被凸显、哪些方面被遮蔽。计算体制同样依靠隐喻被理解和操作，而非某种独立于隐喻的中立技术描述之外。正因隐喻映射从不完全，被喻概念只能部分地借由喻体被理解，隐喻才不会稳定坍缩进任一范畴，而始终处于范畴边界之间，具备跨越、扰动分类的能力。
+    </p>
+
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══ PART I: THEORY ══ -->
+<section id="theory">
+  <div class="section-wrap">
+    <p class="category-title pink">The Category Is &nbsp;·&nbsp; Theory Is Walking</p>
+    <h2 class="section-heading">Part I &nbsp; Theories of Metaphors</h2>
+    <p class="section-intro">
+      理论本身同样作为隐喻装置生成并运作。面对那种以二元对立来组织认识的总体化本体论隐喻，Hayles 并未取消这一二元，而是揭示了两端之间的递归互构关系。
+    </p>
+
+    <!-- 1. 计算宇宙论 -->
+    <p class="category-title gold" style="margin-top:2rem;font-size:.85rem">一、计算宇宙论 &nbsp;·&nbsp; Regime of Computation</p>
+    <div class="clearfix">
+      <div class="ca-pair" aria-label="原胞自动机对比展示">
+        <div class="ca-wrap">
+          <canvas id="ca-canvas" width="600" height="400" aria-hidden="true"></canvas>
+          <span class="ca-label">Wolfram · Rule 30<br>单一种子 → 不可化约的复杂</span>
+        </div>
+        <div class="gol-wrap">
+          <img src="Gospers_glider_gun.gif" alt="Conway's Game of Life — Gosper's Glider Gun" loading="lazy">
+          <span class="img-cap">Conway · Game of Life<br>Gosper's Glider Gun · 涌现秩序</span>
+        </div>
+      </div>
+      <p class="section-intro">
+        Stephen Wolfram 在《一种新科学》中通过对元胞自动机的研究，论证了简单规则能产生复杂行为，从而提出计算等价原理，认为一切复杂行为（包括人类思维）在原则上皆可被计算模拟。Edward Fredkin 则认为，宇宙根本上是离散的、数字的，运行于一台宏大的宇宙数字计算机。Harold Morowitz 在此基础上提出了"动态层级"的理论框架，认为从宇宙到生命到反思性心智基于层级间的涌现实现，并且数字计算机将是理解涌现的决定性工具。
+      </p>
+      <p class="section-intro" style="clear:right">
+        这些理论认为计算不仅模拟复杂系统，而且生成现实本身，共享一个从隐喻滑向本体的论证结构。然而，关键在于无论计算宇宙论的本体论地位如何，它已经通过反馈循环产生了真实的社会效果。Hayles 则提出了媒介间性（Intermediation）的替代方案：人类与机器、旧技术与新技术、语言与代码、模拟过程与数字碎片化之间复杂的反馈循环。这一概念拒绝以下二元对立：计算宇宙论 vs. 人文主义生活世界；信息 vs. 具身；数字 vs. 模拟。
+      </p>
+    </div>
+    <div class="clearfix"></div>
+
+    <!-- 2. 文本的物质性 -->
+    <p class="category-title gold" style="margin-top:3rem;font-size:.85rem">二、文本的物质性 &nbsp;·&nbsp; Materiality as Emergent Property</p>
+    <p class="section-intro">
+      传统文本编辑学将作品视为一个理想的、统一的对象，各种版本、改写本、续作都是围绕这一原作的派生物。这些传统的文本性理论援引物质性只是为了将其作为会在创造理想作品的过程中被遗弃之物而加以否定。
+    </p>
+    <p class="section-intro">
+      Hayles 则认为，物质性不等同于物理性。物理性是文本的底层物质基础（纸张纤维素、印刷油墨、屏幕像素、服务器电压）；物质性是这些物理特征与文本的意义生产策略互动产生的涌现属性，强调以下视角：
+    </p>
+    <ul style="font-size:.95rem;line-height:2;color:#a89880;padding-left:1.5rem;margin-bottom:1.5rem;list-style:none">
+      <li style="margin-bottom:.3rem">互动性：物质性不在物理特征本身，也不在意指策略本身，而在两者的互动中</li>
+      <li style="margin-bottom:.3rem">涌现性：物质性是涌现属性，不能预先规定，只能通过解读实践来确定</li>
+      <li style="margin-bottom:.3rem">具身性：文本是具身的，其物质性与其内容不可分离</li>
+    </ul>
+    <p class="section-intro">
+      对抗以原作为中心的文本等级制，Hayles 提出文本簇（textual assemblage）：一部小说、其电影改编、官方网站、同人创作，这些共同构成一个动态的意义涌现场域，没有任何文本比其他文本更原初。
+    </p>
+
+    <!-- 3. 数字主体 -->
+    <p class="category-title gold" style="margin-top:3rem;font-size:.85rem">三、数字主体 &nbsp;·&nbsp; Digital Subjects</p>
+    <p class="section-intro">
+      当信息在模拟（连续的、具身的意识）与数字（离散的、算法性的程序）之间传输时，主体性的能动性危机凸显：一方面，如果人类如同机器（无论被想象成元胞自动机还是图灵机），那么能动性就无法稳定地存在于意识之中；另一方面，如果机器如同生物有机体，那么它们即便没有意识，也必然具有主动性的效果。
+    </p>
+    <p class="section-intro">
+      Hayles 拒绝两种极端：计算主义——意识根本上是计算，可以被充分地用数字程序表征，因此可以上传；反计算主义的人文主义——意识与主体性与计算根本不同，完全异质，任何计算模型都是误导。
+    </p>
+
+    <!-- 4. 总体姿态 -->
+    <p class="category-title gold" style="margin-top:3rem;font-size:.85rem">四、总体姿态</p>
+    <p class="section-intro">既接受计算，又反对计算本体论：拒绝模型从有用的工具/隐喻跃升为现实的本体论</p>
+    <p class="section-intro">既批判人文主义局限，又坚持人类生活世界的不可化约性：代码在改变文本、主体、媒介的运作方式的同时，人类的叙事能力、感知连续性、具身体验并非离散</p>
+    <p class="section-intro">既使用计算的隐喻，又对这种使用保持自觉：涌现、递归、反馈循环</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══ PART II: WORKS OF INTERMEDIATION ══ -->
+<section id="empirical">
+  <div class="section-wrap">
+    <p class="category-title gold">The Category Is &nbsp;·&nbsp; Intermediation in Practice</p>
+    <h2 class="section-heading">Part II &nbsp; Works of Intermediation</h2>
+    <p class="section-intro">
+      检验印刷与数字、语言与代码、模拟意识与数字程序之间中介化互动的实际形态。
+    </p>
+
+    <div class="case-block" style="border-left-color:var(--pink)">
+      <p class="case-label" style="color:var(--pink)">Case 01</p>
+      <div class="img-wrap left" style="transform:rotate(-1.5deg);max-width:180px">
+        <img src="shelley-patchwork girl.jpg" alt="Shelley Jackson, Patchwork Girl" loading="lazy">
+        <span class="img-cap">Shelley Jackson &middot; Patchwork Girl (1995)</span>
+      </div>
+      <h3>闪烁的能指 / Hypertextual Subjectivity</h3>
+      <p>Shelley Jackson 用 Storyspace 软件创作的超文本小说，以 Mary Shelley 的《弗兰肯斯坦》为基础文本加以改写。在 Jackson 的版本中，被弗兰肯斯坦撕碎的女性怪物被 Mary Shelley（作为小说内的角色）重新缝合，拥有了自己的声音与历险。</p>
+
+      <!-- HYPERTEXT LEXIA DISPLAY -->
+      <div class="hypertext-box" aria-label="Patchwork Girl 超文本结构示意">
+        <div class="lexia lexia-main">
+          <span class="lexia-tag">Storyspace · 五部分</span>
+          <span class="lexia-title">Patchwork Girl</span>
+        </div>
+        <div class="lexia">
+          <span class="lexia-tag">"body"</span>
+          <span>怪物自述与理论反思</span>
+        </div>
+        <div class="lexia">
+          <span class="lexia-tag">"graveyard"</span>
+          <span>组成身体各部分的原主人故事</span>
+        </div>
+        <div class="lexia">
+          <span class="lexia-tag">"story"</span>
+          <span>弗兰肯斯坦原文 + 怪物后续冒险</span>
+        </div>
+        <div class="lexia">
+          <span class="lexia-tag">"journal"</span>
+          <span>Mary Shelley 虚构日记</span>
+        </div>
+        <div class="lexia" style="grid-column:1/-1">
+          <span class="lexia-tag">"crazy quilt"</span>
+          <span>Frank Baum 绿野仙踪引文拼贴</span>
+        </div>
+      </div>
+
+      <p style="clear:left;font-size:1rem;line-height:1.9">作品对基于自由主义个体观念上的版权、作者身份、原创性等 18 世纪以来的文学财产观念构成了挑战。借助电子超文本媒介的具体物质性——<span class="flk-word" style="--flk-c:var(--pink)">闪烁的符指</span>、链接结构、Storyspace 的嵌套矩形界面——来呈现一种拥有多重作者身份和身体部分的<span class="flk-word" style="--flk-c:var(--cyan)">拼凑主体</span>（subject-as-assemblage）。</p>
+      <p>它同时打破了作者-读者之间的二元关系。与印刷文本的耐久铭文不同，电子文本存在于多层编码之中，用户看到的屏幕图像，是计算机将编码信息重新编码、再在屏幕上呈现的结果，具有持续变动性（mutability）。<span class="flk-word" style="--flk-c:var(--gold)">读者的每次点击都是一次意义的生产行为</span>。</p>
+      <div class="flk-interactive" style="border-top:1px dashed rgba(255,45,155,.2);margin:1rem 0;padding-top:.8rem">
+        <div style="display:flex;align-items:center;gap:.8rem;margin-bottom:.6rem;flex-wrap:wrap">
+          <p style="font-family:var(--font-mono);font-size:.75rem;color:var(--pink);letter-spacing:.08em;text-transform:uppercase;margin:0">✦ Flickering Connectivities</p>
+          <span id="flk-tag" style="font-family:var(--font-mono);font-size:.5rem;letter-spacing:.15em;color:#555;text-transform:uppercase;transition:color .3s">[主体性 1/8]</span>
+        </div>
+        <div id="flk-display" style="font-size:1rem;line-height:1.9;min-height:3.6em;transition:all .3s">不存在统一的内在心灵，而是多重编码界面在作者、文本、界面、用户之间流动的、相互渗透的构成过程。</div>
+        <div style="margin:.6rem 0;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap">
+          <canvas id="flk-canvas" width="360" height="100" style="border:1px solid rgba(255,255,255,.06);background:#050505;display:block;flex:1;min-width:200px"></canvas>
+          <button onclick="flkGenerate()" style="font-family:var(--font-mono);font-size:.5rem;letter-spacing:.1em;text-transform:uppercase;padding:.3rem .7rem;background:transparent;color:#666;border:1px solid #333;cursor:pointer;transition:all .2s;white-space:nowrap" onmouseover="this.style.borderColor='var(--pink)';this.style.color='var(--pink)'" onmouseout="this.style.borderColor='#333';this.style.color='#666'">✦ 生成拼布</button>
+        </div>
+        <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+          <span class="click-hint">点击 →</span>
+          <button onclick="cycleFlk(1)" style="font-family:var(--font-mono);font-size:.55rem;letter-spacing:.12em;text-transform:uppercase;padding:.3rem .8rem;background:transparent;color:var(--pink);border:1px solid var(--pink);cursor:pointer;transition:all .2s" onmouseover="this.style.background='var(--pink)';this.style.color='var(--black)'" onmouseout="this.style.background='transparent';this.style.color='var(--pink)'">⟳ 重新生成</button>
+          <button onclick="flkEffect('scramble')" style="font-family:var(--font-mono);font-size:.5rem;letter-spacing:.1em;text-transform:uppercase;padding:.3rem .7rem;background:transparent;color:#666;border:1px solid #333;cursor:pointer;transition:all .2s" onmouseover="this.style.borderColor='var(--cyan)';this.style.color='var(--cyan)'" onmouseout="this.style.borderColor='#333';this.style.color='#666'">▣ 乱码</button>
+          <button onclick="flkEffect('glitch')" style="font-family:var(--font-mono);font-size:.5rem;letter-spacing:.1em;text-transform:uppercase;padding:.3rem .7rem;background:transparent;color:#666;border:1px solid #333;cursor:pointer;transition:all .2s" onmouseover="this.style.borderColor='var(--pink)';this.style.color='var(--pink)'" onmouseout="this.style.borderColor='#333';this.style.color='#666'">◈ 故障</button>
+          <button onclick="flkEffect('fadecolors')" style="font-family:var(--font-mono);font-size:.5rem;letter-spacing:.1em;text-transform:uppercase;padding:.3rem .7rem;background:transparent;color:#666;border:1px solid #333;cursor:pointer;transition:all .2s" onmouseover="this.style.borderColor='var(--gold)';this.style.color='var(--gold)'" onmouseout="this.style.borderColor='#333';this.style.color='#666'">◑ 漂色</button>
+        </div>
+      </div>
+      <script>
+      (function() {
+        const VARIANTS = [
+          { txt: "不存在统一的内在心灵，而是多重编码界面在作者、文本、界面、用户之间流动的、相互渗透的构成过程。", tag: "主体性", fn: "var(--font-body)", clr: "#ba9a80", al: "left" },
+          { txt: "There is no unified inner mind, but a process of flow and interpenetration among multiple encoded interfaces across author, text, screen, and user.", tag: "subjectivity", fn: "var(--font-body)", clr: "#ba9a80", al: "left" },
+          { txt: "Die flickering connectivity besagt: kein einheitliches Inneres, sondern ein Prozess des Fließens und der gegenseitigen Durchdringung zwischen multiplen codierten Oberflächen.", tag: "Subjektivität", fn: "var(--font-body)", clr: "#ba9a80", al: "left" },
+          { txt: "The subject is not a stable core but a patchwork — stitched together from code, language, flesh, and screen, each lexia a fragment that flickers into meaning only when clicked.", tag: "subject as patchwork", fn: "var(--font-display)", clr: "#c9a0f0", al: "center" },
+          { txt: "主体不是稳定的内核，而是一幅拼布——由代码、语言、肉身和屏幕缝合而成，每一块 lexia 都只是碎片，只在被点击的瞬间才闪烁出意义。", tag: "拼布主体", fn: "var(--font-display)", clr: "#f0d080", al: "center" },
+          { txt: "self &ne; soul &ne; program &ne; body; self = ∑(lexia × click) mod flicker", tag: "formula", fn: "var(--font-mono)", clr: "#80e8e0", al: "center" },
+          { txt: "I am not one. I am a collection. Each stitch is a link. Each scar is a reading. I flicker — therefore I am.", tag: "voice of the monster", fn: "var(--font-mono)", clr: "#ff9ec4", al: "right" },
+          { txt: "我并非统一的我。我是一组收藏。每一针都是一条链接，每一道疤痕都是一次阅读。我闪烁——故我在。", tag: "怪物的声音", fn: "var(--font-display)", clr: "#f09080", al: "right" },
+        ];
+        let idx = 0;
+        let effectActive = false;
+
+        function applyVariant(i) {
+          const v = VARIANTS[i];
+          const el = document.getElementById('flk-display');
+          const tag = document.getElementById('flk-tag');
+          el.style.opacity = '0';
+          tag.style.opacity = '0';
+          setTimeout(() => {
+            el.textContent = v.txt;
+            el.style.fontFamily = v.fn;
+            el.style.color = v.clr;
+            el.style.textAlign = v.al;
+            el.style.fontStyle = 'normal';
+            tag.textContent = '[' + v.tag + ' ' + (i+1) + '/' + VARIANTS.length + ']';
+            tag.style.color = v.clr;
+            el.style.opacity = '1';
+            tag.style.opacity = '1';
+            effectActive = false;
+          }, 200);
+        }
+
+        window.cycleFlk = function(dir) {
+          if (effectActive) return;
+          idx = (idx + 1) % VARIANTS.length;
+          applyVariant(idx);
+        };
+
+        window.flkEffect = function(effect) {
+          const el = document.getElementById('flk-display');
+          const orig = el.textContent;
+          effectActive = true;
+
+          if (effect === 'scramble') {
+            let count = 0;
+            const chars = '01アイウエオカキクケコｦｧｨｩｪｫｬｭｮｯ';
+            const iv = setInterval(() => {
+              let s = '';
+              for (let i = 0; i < orig.length; i++) {
+                s += orig[i] === ' ' ? ' ' : chars[Math.floor(Math.random() * chars.length)];
+              }
+              el.textContent = s;
+              el.style.color = ['#ff2d9b','#00ffe7','#d4a017','#9b30ff'][Math.floor(Math.random()*4)];
+              count++;
+              if (count > 20) { clearInterval(iv); applyVariant(idx); }
+            }, 60);
+          }
+
+          if (effect === 'glitch') {
+            let count = 0;
+            const iv = setInterval(() => {
+              const x = (Math.random() - 0.5) * 6;
+              const y = (Math.random() - 0.5) * 2;
+              el.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+              el.style.textShadow = (Math.random() > 0.5 ? '2px 0 var(--pink), -2px 0 var(--cyan)' : 'none');
+              count++;
+              if (count > 15) {
+                clearInterval(iv);
+                el.style.transform = '';
+                el.style.textShadow = '';
+                applyVariant(idx);
+              }
+            }, 80);
+          }
+
+          if (effect === 'fadecolors') {
+            const colors = ['#ff2d9b','#00ffe7','#d4a017','#9b30ff','#e8002a','#f0d080','#c9a0f0','#80e8e0','#ff9ec4','#f09080'];
+            let count = 0;
+            const iv = setInterval(() => {
+              el.style.color = colors[count % colors.length];
+              el.style.opacity = 0.3 + Math.random() * 0.7;
+              count++;
+              if (count > 25) { clearInterval(iv); applyVariant(idx); }
+            }, 100);
+          }
+        };
+
+        window.flkGenerate = function() {
+          const c = document.getElementById('flk-canvas');
+          if (!c) return;
+          const ctx = c.getContext('2d');
+          const W = c.width, H = c.height;
+          ctx.fillStyle = '#050505';
+          ctx.fillRect(0, 0, W, H);
+          // stitching lines
+          for (let i = 0; i < 18; i++) {
+            ctx.beginPath();
+            const x1 = Math.random() * W, y1 = Math.random() * H;
+            const x2 = Math.random() * W, y2 = Math.random() * H;
+            ctx.moveTo(x1, y1);
+            const steps = 6 + Math.floor(Math.random() * 10);
+            for (let s = 1; s <= steps; s++) {
+              const t = s / steps;
+              const mx = x1 + (x2 - x1) * t + (Math.random() - 0.5) * 8;
+              const my = y1 + (y2 - y1) * t + (Math.random() - 0.5) * 8;
+              ctx.lineTo(mx, my);
+            }
+            ctx.strokeStyle = ['rgba(255,45,155,','rgba(0,255,231,','rgba(212,160,23,','rgba(155,48,255,'][Math.floor(Math.random()*4)] + (0.08+Math.random()*0.12)+')';
+            ctx.lineWidth = 0.5 + Math.random();
+            ctx.stroke();
+          }
+          // patchwork rectangles
+          for (let i = 0; i < 7+Math.floor(Math.random()*5); i++) {
+            const x = Math.random()*W*0.8+W*0.1, y = Math.random()*H*0.7+H*0.15;
+            const w = 20+Math.random()*50, h = 15+Math.random()*30;
+            const cols = ['rgba(255,45,155,','rgba(0,255,231,','rgba(212,160,23,','rgba(155,48,255,','rgba(232,0,42,','rgba(240,208,128,','rgba(201,160,240,','rgba(128,232,224,'];
+            ctx.fillStyle = cols[Math.floor(Math.random()*cols.length)]+(0.08+Math.random()*0.12)+')';
+            ctx.fillRect(x,y,w,h);
+            ctx.strokeStyle = 'rgba(255,255,255,'+(0.05+Math.random()*0.08)+')';
+            ctx.lineWidth = 0.5;
+            ctx.strokeRect(x,y,w,h);
+            const cx=x+w/2,cy=y+h/2;
+            ctx.strokeStyle = 'rgba(255,255,255,'+(0.06+Math.random()*0.08)+')';
+            ctx.lineWidth = 0.5;
+            ctx.beginPath(); ctx.moveTo(cx-3,cy-3); ctx.lineTo(cx+3,cy+3);
+            ctx.moveTo(cx+3,cy-3); ctx.lineTo(cx-3,cy+3); ctx.stroke();
+          }
+          // pixel dots
+          for (let i = 0; i < 50+Math.floor(Math.random()*40); i++) {
+            const x=Math.random()*W, y=Math.random()*H, r=1+Math.random()*2.5;
+            ctx.fillStyle = ['#ff2d9b','#00ffe7','#d4a017','#9b30ff','#ffffff'][Math.floor(Math.random()*5)];
+            ctx.globalAlpha = 0.15+Math.random()*0.6;
+            ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          // text fragments
+          const frags = ['body','story','journal','graveyard','quilt','skin','scar','stitch','lexia','code','flesh'];
+          for (let i = 0; i < 5+Math.floor(Math.random()*4); i++) {
+            const x=10+Math.random()*(W-40), y=10+Math.random()*(H-20);
+            ctx.font = Math.floor(7+Math.random()*6)+'px Space Mono, monospace';
+            ctx.fillStyle = ['rgba(255,255,255,','rgba(255,45,155,','rgba(0,255,231,'][Math.floor(Math.random()*3)]+(0.1+Math.random()*0.2)+')';
+            ctx.fillText(frags[Math.floor(Math.random()*frags.length)], x, y);
+          }
+        };
+        setTimeout(function() { if (typeof flkGenerate==='function') flkGenerate(); }, 100);
+        applyVariant(0);
+      })();
+      </script>
+    </div>
+
+    <div class="case-block" style="border-left-color:var(--cyan);position:relative">
+      <p class="case-label" style="color:var(--cyan)">Case 02</p>
+      <h3>Karl Sims, "Evolved Virtual Creatures" (1994)</h3>
+      <p>Karl Sims 是 MIT Media Lab 的计算机艺术家/科学家，他用遗传算法演化出虚拟生物的可视化视频，成为人工生命研究的代表作。Sims 的生物由模块化方块构成，带有可移动铰链和神经网络（大脑）；这些生物在一个有人工物理定律的虚拟环境里，被赋予不同目标（游向光源、在地面移动、争夺方块）。通过多代演化，形态与神经系统协同进化，产生了适应行为。</p>
+
+      <!-- Simple creature evolution visual -->
+      <div style="display:flex;gap:1rem;margin:1rem 0;align-items:center;flex-wrap:wrap">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:.5rem">
+          <canvas id="creature-canvas" width="280" height="200" style="border:1px solid rgba(0,255,231,.15);background:#050510;display:block"></canvas>
+          <span class="click-hint">点击 →</span>
+          <button onclick="evolveCreature()" style="font-family:var(--font-mono);font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;padding:.35rem .9rem;background:transparent;color:var(--cyan);border:1px solid var(--cyan);cursor:pointer;transition:all .2s" onmouseover="this.style.background='var(--cyan)';this.style.color='var(--black)'" onmouseout="this.style.background='transparent';this.style.color='var(--cyan)'">演化</button>
+        </div>
+        <div style="flex:1;min-width:200px">
+          <p>
+            我们拟人化虚拟生物，虚拟生物也计算化我们。进化心理学的研究指出，人类通过为他人的行为建立因果模型来预测其行动，从而获得生存优势。当我们观看 Sims 的虚拟生物时，我们用这一进化框架来处理数字程序，把它们的行为铭写进"目标→策略→胜负"的经典叙事框架中。我们把虚拟生物读作有意图、有欲望的能动体；但同时，看着这些行为其实源自简单规则的程序，我们也开始将自身行为理解为程序的运行结果。
+          </p>
+        </div>
+      </div>
+      <p>
+        Sims 的演化模拟同样是一个由设计者意图、遗传算法、虚拟物理环境、可视化程序和观看者叙事共同构成的分布式认知系统。
+      </p>
+      <div style="text-align:center;margin:1rem 0;padding:.5rem">
+        <p style="font-family:var(--font-mono);font-size:.75rem;letter-spacing:.12em;color:#888;text-transform:uppercase;margin-bottom:.8rem">感知过程的奥利奥结构</p>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:0">
+          <!-- top analog -->
+          <div style="width:180px;height:36px;border-radius:90px 90px 4px 4px;background:linear-gradient(135deg,#1a1a2e,#16213e);border:2px solid rgba(0,255,231,.3);display:flex;align-items:center;justify-content:center;position:relative">
+            <span style="font-family:var(--font-mono);font-size:.7rem;letter-spacing:.12em;color:var(--cyan);text-transform:uppercase">Analog · 模拟</span>
+            <span style="position:absolute;right:-95px;font-family:var(--font-mono);font-size:.55rem;color:#777;letter-spacing:.05em;text-align:left;line-height:1.4">人类感知<br>Human Perception</span>
+          </div>
+          <!-- cream -->
+          <div style="width:170px;height:6px;background:linear-gradient(to right,transparent,rgba(255,45,155,.15),rgba(255,45,155,.25),rgba(255,45,155,.15),transparent)"></div>
+          <!-- digital middle -->
+          <div style="width:176px;height:40px;background:linear-gradient(135deg,#0a0a0a,#1a0a0a);border:2px solid rgba(255,45,155,.3);border-top:none;border-bottom:none;display:flex;align-items:center;justify-content:center;position:relative">
+            <span style="font-family:var(--font-mono);font-size:.7rem;letter-spacing:.12em;color:var(--pink);text-transform:uppercase">Digital · 数字</span>
+            <span style="position:absolute;right:-95px;font-family:var(--font-mono);font-size:.55rem;color:#777;letter-spacing:.05em;text-align:left;line-height:1.4">碎片化 + 重组<br>Fragmentation</span>
+          </div>
+          <!-- cream -->
+          <div style="width:170px;height:6px;background:linear-gradient(to right,transparent,rgba(255,45,155,.15),rgba(255,45,155,.25),rgba(255,45,155,.15),transparent)"></div>
+          <!-- bottom analog -->
+          <div style="width:180px;height:36px;border-radius:4px 4px 90px 90px;background:linear-gradient(135deg,#16213e,#1a1a2e);border:2px solid rgba(0,255,231,.3);display:flex;align-items:center;justify-content:center;position:relative">
+            <span style="font-family:var(--font-mono);font-size:.7rem;letter-spacing:.12em;color:var(--cyan);text-transform:uppercase">Analog · 模拟</span>
+            <span style="position:absolute;right:-95px;font-family:var(--font-mono);font-size:.55rem;color:#777;letter-spacing:.05em;text-align:left;line-height:1.4">物质现实<br>Physical Reality</span>
+          </div>
+        </div>
+        <p style="font-family:var(--font-mono);font-size:.65rem;color:#666;margin-top:.8rem;letter-spacing:.05em">底层+顶层 = 模拟（感知/现实） · 中间层 = 数字（运算）</p>
+      </div>
+    </div>
+
+
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══ PART III: FUTURE ══ -->
+<section id="future">
+  <div class="section-wrap">
+    <p class="category-title cyan">The Category Is &nbsp;·&nbsp; AI &amp; the Crisis of Representation</p>
+    <h2 class="section-heading">Part III &nbsp; Technosymbiosis</h2>
+    <p class="section-intro">
+      在《My Mother Was a Computer》出版时，大语言模型尚不存在。在 2020 年代，当代码本身不再是可读的确定性规则，而是黑箱概率场时，Hayles 如何借助隐喻理解 AI 与人类的关系？
+    </p>
+    <p class="section-intro">
+      大语言模型引发了新的表征危机——语言传统上被视为人类主体性和内在性的证据，但现在可以被机器大规模生产。带着对不对称性、流动性和关系性的坚持，Hayles 从媒介间性（intermediation）转向技术共生（technosymbiosis）、认知集合（cognitive assemblage）的认知生态学关注：拒绝无法应对智能系统自主性的人类中心主义，明确将计算媒介视为拥有自身 agency 的行动者。
+    </p>
+
+    <div style="margin:2rem 0;display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <div style="border:1px solid rgba(0,255,231,.2);padding:1.2rem 1.5rem;background:rgba(0,255,231,.02)">
+        <p style="font-family:var(--font-mono);font-size:.7rem;letter-spacing:.15em;color:var(--cyan);text-transform:uppercase;margin-bottom:.6rem">✦ 技术共生 · Technosymbiosis</p>
+        <p style="font-size:.9rem;line-height:1.8;color:#b0a088;margin:0">
+          人类（及非人类）与计算媒介之间的相互依存关系——所有生物体都从环境中接收信息，解读这些信息，并根据自身情境做出相应的行为回应。
+        </p>
+      </div>
+      <div style="border:1px solid rgba(155,48,255,.2);padding:1.2rem 1.5rem;background:rgba(155,48,255,.02)">
+        <p style="font-family:var(--font-mono);font-size:.7rem;letter-spacing:.15em;color:var(--purple);text-transform:uppercase;margin-bottom:.6rem">✦ 认知集合 · Cognitive Assemblage</p>
+        <p style="font-size:.9rem;line-height:1.8;color:#b0a088;margin:0">
+          由人类、非人类和计算媒介共同构成的集合体，在其中认知、能动性和决策是分布式的。不同物种都存在于自身感知系统、运动方式、电化学特性所构成的特有世界视域（Umwelt）。当代世界的大多数工作由认知集合体完成，而非孤立的人类主体。
+        </p>
+      </div>
+    </div>
+    <p class="section-intro">
+      这意味着：神经网络也有自己的 Umwelt，由训练数据、神经层架构、算法运作方式所构成，而其生产的意义只能在其中被理解，而非无法理解的随机鹦鹉。这是一种纯粹由语言表征（representation）构成的，不包含三维具身行动的感知经验。
+    </p>
+
+    <p class="category-title gold" style="margin-top:3rem">具身差异 &nbsp;·&nbsp; Embodied Differences</p>
+    <div class="table-wrap" style="overflow-x:auto;margin:1.5rem 0;border:1px solid #2a2a2a">
+      <table style="width:100%;border-collapse:collapse;font-size:.9rem;line-height:1.7;color:#c9b89a">
+        <thead>
+          <tr style="border-bottom:1px solid #3a3a3a;background:rgba(255,255,255,.02)">
+            <th style="padding:.8rem 1rem;text-align:left;font-family:var(--font-mono);color:var(--cyan);letter-spacing:.08em;text-transform:uppercase">人类儿童</th>
+            <th style="padding:.8rem 1rem;text-align:left;font-family:var(--font-mono);color:var(--pink);letter-spacing:.08em;text-transform:uppercase">GPT-3</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid #2a2a2a">
+            <td style="padding:.6rem 1rem;vertical-align:top">通过具身经验学习（感官、情绪、身体运动、触觉）</td>
+            <td style="padding:.6rem 1rem;vertical-align:top">仅通过数学向量操作学习</td>
+          </tr>
+          <tr style="border-bottom:1px solid #2a2a2a">
+            <td style="padding:.6rem 1rem;vertical-align:top">语言伴随着丰富的身体/情感/情境信息</td>
+            <td style="padding:.6rem 1rem;vertical-align:top">语言仅与其他语言表征关联</td>
+          </tr>
+          <tr>
+            <td style="padding:.6rem 1rem;vertical-align:top">符号关系建立在索引和图标关系之上</td>
+            <td style="padding:.6rem 1rem;vertical-align:top">只有索引关系（词与词的关联概率）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="section-intro">
+      大语言模型表现出<strong>指涉的脆弱性</strong>（Fragility of Reference）。在知道什么（know that）与知道如何（know how）之间，存在一道 AI 无法逾越的鸿沟——人类理解世界的无意识过程，是形式化规则无法完全捕捉的。任何计算系统在物理实现中都会产生偏差（电压误差、位翻转等）。神经网络同样面临过拟合问题，把物质性的噪音误认为模式。
+    </p>
+
+    <p class="section-intro" style="font-size:.88rem;color:#888">借助海德格尔的概念，Hubert Dreyfus 区分了：</p>
+    <div class="table-wrap" style="overflow-x:auto;margin:1.5rem 0;border:1px solid #2a2a2a">
+      <table style="width:100%;border-collapse:collapse;font-size:.9rem;line-height:1.7;color:#c9b89a">
+        <thead>
+          <tr style="border-bottom:1px solid #3a3a3a;background:rgba(255,255,255,.02)">
+            <th style="padding:.8rem 1rem;text-align:left;font-family:var(--font-mono);color:var(--cyan);letter-spacing:.08em;text-transform:uppercase">知道什么 (Knowing-That)</th>
+            <th style="padding:.8rem 1rem;text-align:left;font-family:var(--font-mono);color:var(--pink);letter-spacing:.08em;text-transform:uppercase">知道如何 (Knowing-How)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid #2a2a2a">
+            <td style="padding:.6rem 1rem;vertical-align:top">显性的、可编码的事实知识</td>
+            <td style="padding:.6rem 1rem;vertical-align:top">隐性的、直觉性的操作知识</td>
+          </tr>
+          <tr style="border-bottom:1px solid #2a2a2a">
+            <td style="padding:.6rem 1rem;vertical-align:top">知道"自行车由两个轮子、一个车架、一个链条组成"</td>
+            <td style="padding:.6rem 1rem;vertical-align:top">知道怎么骑自行车——不用思考身体的平衡、踏板的节奏</td>
+          </tr>
+          <tr style="border-bottom:1px solid #2a2a2a">
+            <td style="padding:.6rem 1rem;vertical-align:top">通过学习陈述、规则、公式</td>
+            <td style="padding:.6rem 1rem;vertical-align:top">通过具身经验——身体在实践中习得</td>
+          </tr>
+          <tr>
+            <td style="padding:.6rem 1rem;vertical-align:top">可以用语言完整说出来</td>
+            <td style="padding:.6rem 1rem;vertical-align:top">很难完全用语言描述</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="margin:2.5rem 0;padding:1.5rem 2rem;border-left:3px solid var(--gold);background:rgba(212,160,23,.04)">
+      <p style="font-size:.92rem;line-height:1.9;color:#c9b89a;font-style:italic">
+        "To take advantage of the opportunities, we must approach them with strategies grounded in recognizing the vast differences in materiality between human and algorithmic information processing. At the same time, we can ill afford to dismiss them altogether, as if they were entirely devoid of meaning for the programs that produce these texts. Such a position smacks of hubris that considers only humans have the right to create meanings, a view that has already wreaked havoc in our relations with our biological symbionts; let us not extend the error to cybernetic systems as well."
+      </p>
+      <p style="font-family:var(--font-mono);font-size:.7rem;color:var(--gold);letter-spacing:.08em;margin-top:.6rem">— N. Katherine Hayles, "Inside the Mind of an AI" (2022)</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══ REFERENCES — COGNITIVE ASSEMBLAGE ══ -->
+<section id="references">
+  <div class="section-wrap">
+    <p class="category-title gold">The Category Is &nbsp;·&nbsp; Cognitive Assemblage</p>
+    <h2 class="section-heading">Cognitive Assemblage of the Project</h2>
+
+    <blockquote class="hayles-quote" style="border-left:none;padding-left:0;text-align:center;border-top:1px solid rgba(212,160,23,.2);border-bottom:1px solid rgba(212,160,23,.2);padding:1.2rem 0">
+      "When humans, nonhumans, and computational media interact, they form cognitive assemblages, collectivities through which information, interpretations, and meanings circulate."
+      <cite>— N. Katherine Hayles, "Technosymbiosis" (2022)</cite>
+    </blockquote>
+
+    <p class="section-intro" style="text-indent:0">
+      网页的设计与呈现本身就是认知集合的实例化。
+    </p>
+
+    <div class="table-wrap" style="overflow-x:auto;margin:1.5rem 0;border:1px solid #2a2a2a">
+      <table style="width:100%;border-collapse:collapse;font-size:.85rem;line-height:1.6;color:#c9b89a">
+        <thead>
+          <tr style="border-bottom:1px solid #3a3a3a;background:rgba(255,255,255,.02)">
+            <th style="padding:.6rem .8rem;text-align:left;font-family:var(--font-mono);color:var(--cyan);letter-spacing:.08em;text-transform:uppercase">认知节点</th>
+            <th style="padding:.6rem .8rem;text-align:left;font-family:var(--font-mono);color:var(--cyan);letter-spacing:.08em;text-transform:uppercase">类型</th>
+            <th style="padding:.6rem .8rem;text-align:left;font-family:var(--font-mono);color:var(--cyan);letter-spacing:.08em;text-transform:uppercase">功能</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid #2a2a2a">
+            <td style="padding:.5rem .8rem;vertical-align:top">设计者</td>
+            <td style="padding:.5rem .8rem;vertical-align:top">人类</td>
+            <td style="padding:.5rem .8rem;vertical-align:top">学术判断、美学决策、结构编排</td>
+          </tr>
+          <tr style="border-bottom:1px solid #2a2a2a">
+            <td style="padding:.5rem .8rem;vertical-align:top">Hayles 出版作品的 PDF / EPUB</td>
+            <td style="padding:.5rem .8rem;vertical-align:top">非人类文本</td>
+            <td style="padding:.5rem .8rem;vertical-align:top">提供概念框架、可引用的定义</td>
+          </tr>
+          <tr style="border-bottom:1px solid #2a2a2a">
+            <td style="padding:.5rem .8rem;vertical-align:top">我的 Obsidian 笔记</td>
+            <td style="padding:.5rem .8rem;vertical-align:top">非人类媒介</td>
+            <td style="padding:.5rem .8rem;vertical-align:top">预先消化的案例分析结构，作为你与 AI 之间的交汇地带（trading zone）</td>
+          </tr>
+          <tr style="border-bottom:1px solid #2a2a2a">
+            <td style="padding:.5rem .8rem;vertical-align:top">Claude Code, Deepseek</td>
+            <td style="padding:.5rem .8rem;vertical-align:top">计算媒介</td>
+            <td style="padding:.5rem .8rem;vertical-align:top">文本生成、代码编写、样式设计、交互功能实现</td>
+          </tr>
+          <tr style="border-bottom:1px solid #2a2a2a">
+            <td style="padding:.5rem .8rem;vertical-align:top">HTML / CSS / Canvas</td>
+            <td style="padding:.5rem .8rem;vertical-align:top">计算媒介</td>
+            <td style="padding:.5rem .8rem;vertical-align:top">将理论概念转化为可视化/交互形态（Rule 30 动画、拼布图像生成器、奥利奥结构图、进化生物模拟）</td>
+          </tr>
+          <tr>
+            <td style="padding:.5rem .8rem;vertical-align:top">浏览器</td>
+            <td style="padding:.5rem .8rem;vertical-align:top">计算媒介</td>
+            <td style="padding:.5rem .8rem;vertical-align:top">渲染、事件循环、requestAnimationFrame、IntersectionObserver</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="divider" style="margin:2.5rem 0"></div>
+
+    <p class="category-title gold" style="margin-bottom:1.5rem">Still, References</p>
+
+    <div style="font-size:.88rem;line-height:2;color:#c9b89a;padding-left:0">
+      <p>Dreyfus, Hubert L. <em>What Computers Still Can't Do: A Critique of Artificial Reason</em>. Cambridge, MA: MIT Press, 1992.</p>
+      <p>Fredkin, Edward. "Introduction to Digital Philosophy." http://www.digitalphilosophy.org.</p>
+      <p>Hayles, N. Katherine. <em>My Mother Was a Computer: Digital Subjects and Literary Texts</em>. Chicago: University of Chicago Press, 2005.</p>
+      <p>Hayles, N. Katherine. "Inside the Mind of an AI: Materiality and the Crisis of Representation." <em>Critical Inquiry</em>, 2022.</p>
+      <p>Hayles, N. Katherine. "Technosymbiosis: Figuring (Out) Our Relations to AI." In <em>Feminist AI</em>, edited by Jude Browne, Stephen Cave, Eleanor Drage, and Kerry McInerney. Oxford University Press, 2023.</p>
+      <p>Hayles, N. Katherine. <em>Bacteria to AI: Human Futures with Our Nonhuman Symbionts</em>. Chicago: University of Chicago Press, 2025.</p>
+      <p>Lakoff, George, and Mark Johnson. <em>Metaphors We Live By</em>. Chicago: University of Chicago Press, 1980.</p>
+      <p>Jackson, Shelley. <em>Patchwork Girl</em>. Watertown, MA: Eastgate Systems, 1995.</p>
+      <p>Morowitz, Harold. <em>The Emergence of Everything: How the World Became Complex</em>. Oxford: Oxford University Press, 2002.</p>
+      <p>Sims, Karl. "Evolved Virtual Creatures." http://www.biota.org/ksims/index.html.</p>
+      <p>Stephenson, Neal. <em>Cryptonomicon</em>. New York: Avon, 1999.</p>
+      <p>Wolfram, Stephen. <em>A New Kind of Science</em>. Champaign, IL: Wolfram Media, 2002.</p>
+    </div>
+
+  </div>
+</section>
+</main>
+
+<script>
+// ── Glitter / Sequin Canvas ──
+(function () {
+  const canvas = document.getElementById('glitter-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  // all white / near-white — flickering signifier palette
+  const COLORS = [
+    '#ffffff', '#ffffff', '#ffffff',
+    '#fffdf0', '#f0f8ff', '#ffe8f8'
+  ];
+
+  const COUNT = 120;
+  let W, H, sequins = [];
+
+  function resize() {
+    W = canvas.width  = canvas.offsetWidth;
+    H = canvas.height = canvas.offsetHeight;
+  }
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+
+  const CHARS = '01';
+
+  function makeSequin() {
+    return {
+      x:      rand(0, W),
+      y:      rand(-H, 0),           // start above viewport
+      vx:     rand(-0.6, 0.6),       // gentle horizontal drift
+      vy:     rand(0.5, 1.8),        // fall speed
+      size:   rand(10, 20),          // font size in px
+      rot:    rand(0, Math.PI * 2),
+      rotV:   rand(-0.06, 0.06),     // spin speed
+      color:  COLORS[Math.floor(Math.random() * COLORS.length)],
+      flash:  rand(0, 1),            // phase offset for shimmer
+      char:   CHARS[Math.floor(Math.random() * CHARS.length)]
+    };
+  }
+
+  function init() {
+    resize();
+    sequins = [];
+    for (let i = 0; i < COUNT; i++) {
+      const s = makeSequin();
+      s.y = rand(0, H); // scatter on load
+      sequins.push(s);
+    }
+  }
+
+  function drawSequin(s, t) {
+    // flickering: most of the time dim (0.05–0.15), with sharp random bursts to full bright
+    const phase = (t * 0.001 * s.flash * 3.7 + s.flash * 99) % 1;
+    // burst window: 8% of the cycle → sudden flash
+    const burst  = phase < 0.08 ? 1.0 : 0.0;
+    // slow ambient twinkle underneath
+    const ambient = 0.06 + 0.09 * Math.abs(Math.sin(t * 0.0008 + s.flash * 5));
+    const alpha  = burst > 0 ? (0.7 + 0.3 * Math.random()) : ambient;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(s.x, s.y);
+    ctx.rotate(s.rot);
+    ctx.fillStyle = s.color;
+    ctx.shadowColor = '#ffffff';
+    ctx.shadowBlur  = burst > 0 ? 14 : 2;
+
+    // draw digit character
+    ctx.font = `bold ${s.size}px 'Space Mono', monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(s.char, 0, 0);
+
+    ctx.restore();
+  }
+
+  let animId;
+  function loop(t) {
+    ctx.clearRect(0, 0, W, H);
+    for (const s of sequins) {
+      s.x   += s.vx;
+      s.y   += s.vy;
+      s.rot += s.rotV;
+      // reset when below stage
+      if (s.y > H + 10) {
+        s.x  = rand(0, W);
+        s.y  = -10;
+        s.vy = rand(0.5, 1.8);
+        s.vx = rand(-0.6, 0.6);
+      }
+      drawSequin(s, t);
+    }
+    animId = requestAnimationFrame(loop);
+  }
+
+  // only animate while stage is visible (IntersectionObserver for perf)
+  const stage = document.getElementById('stage');
+  const io = new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting) {
+      if (!animId) animId = requestAnimationFrame(loop);
+    } else {
+      cancelAnimationFrame(animId);
+      animId = null;
+    }
+  }, { threshold: 0.01 });
+  io.observe(stage);
+
+  window.addEventListener('resize', () => { resize(); });
+  init();
+  animId = requestAnimationFrame(loop);
+})();
+
+// ── Nav active highlight on scroll ──
+const sections = document.querySelectorAll("section[id]");
+const navLinks  = document.querySelectorAll("nav#runway a");
+
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + e.target.id);
+      });
+    }
+  });
+}, { threshold: 0.3 });
+
+sections.forEach(s => observer.observe(s));
+
+// ── Scroll-reveal for cards ──
+const revealObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.style.opacity = "1";
+      e.target.style.transform = e.target.style.transform.replace("translateY(20px)","translateY(0)");
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll(".card, .case-block, .knot-box, .spectrum-wrap, .dialectic-cascade, .cascade-stage").forEach(el => {
+  el.style.opacity = "0";
+  el.style.transform = (el.style.transform || "") + " translateY(20px)";
+  el.style.transition = "opacity .5s ease, transform .5s ease";
+  revealObs.observe(el);
+});
+
+// ── Wolfram Rule 30 Cellular Automaton (循环动画) ──
+(function () {
+  const ca = document.getElementById('ca-canvas');
+  if (!ca) return;
+  const ctx = ca.getContext('2d');
+
+  const RULE = 30;
+  const CELL = 4;
+  const COLS = Math.floor(ca.width / CELL);   // 150
+  const ROWS = Math.floor(ca.height / CELL);  // 100
+  const STEP_INTERVAL = 5;   // draw one row every N frames → ~83 ms/row, full cycle ≈ 8.3 s
+  const PAUSE_FRAMES  = 90;   // pause (hold) after completion — ~1.5 s at 60 fps
+
+  let grid, row, pause;
+
+  function reset() {
+    ctx.clearRect(0, 0, ca.width, ca.height);
+    grid = new Uint8Array(COLS);
+    grid[COLS >> 1] = 1;          // seed: single 1 in center
+    row = 0;
+    pause = 0;
+  }
+
+  function drawRow(arr, y) {
+    for (let i = 0; i < COLS; i++) {
+      if (arr[i]) {
+        ctx.fillStyle = '#00ffe7';
+        ctx.shadowColor = '#00ffe7';
+        ctx.shadowBlur = 6;
+        ctx.fillRect(i * CELL, y, CELL, CELL);
+        ctx.shadowBlur = 0;
+      }
+    }
+  }
+
+  function nextGen(curr) {
+    const next = new Uint8Array(COLS);
+    for (let i = 0; i < COLS; i++) {
+      const left  = curr[(i - 1 + COLS) % COLS];
+      const mid   = curr[i];
+      const right = curr[(i + 1) % COLS];
+      const idx   = (left << 2) | (mid << 1) | right;
+      next[i] = (RULE >> idx) & 1;
+    }
+    return next;
+  }
+
+  let animId;
+  let frame = 0;
+
+  function tick() {
+    frame++;
+    if (pause > 0) {
+      pause--;
+      animId = requestAnimationFrame(tick);
+      return;
+    }
+    if (frame % STEP_INTERVAL !== 0) {
+      animId = requestAnimationFrame(tick);
+      return;
+    }
+    if (row >= ROWS) {
+      pause = PAUSE_FRAMES;       // hold the full pattern, then restart
+      reset();
+      animId = requestAnimationFrame(tick);
+      return;
+    }
+    drawRow(grid, row * CELL);
+    row++;
+    grid = nextGen(grid);
+    animId = requestAnimationFrame(tick);
+  }
+
+  // pause when off-screen
+  const container = ca.closest('.ca-wrap') || ca.parentElement;
+  const io = new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting) {
+      if (!animId) animId = requestAnimationFrame(tick);
+    } else {
+      cancelAnimationFrame(animId);
+      animId = null;
+    }
+  }, { threshold: 0.1 });
+  if (container) io.observe(container);
+
+  reset();
+  animId = requestAnimationFrame(tick);
+})();
+
+// ── Karl Sims Evolved Virtual Creatures (multi-agent) ──
+(function() {
+  const c = document.getElementById('creature-canvas');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  const CREATURE_COUNT = 3;
+  let creatures = [];
+
+  function randomBody() {
+    const blocks = [];
+    const count = 3 + Math.floor(Math.random() * 4);
+    const cw = 10 + Math.random() * 8;
+    const ch = 7 + Math.random() * 6;
+    blocks.push({ x: 0, y: 0, w: cw, h: ch, r: (Math.random()-0.5)*0.15, joint: 0 });
+    for (let i = 0; i < count; i++) {
+      const p = blocks[Math.floor(Math.random() * blocks.length)];
+      const dir = Math.floor(Math.random() * 4);
+      const nw = 4 + Math.random() * 8;
+      const nh = 4 + Math.random() * 6;
+      let nx = 0, ny = 0;
+      if (dir === 0) nx = p.w/2 + nw/2 - 1 + Math.random()*3;
+      else if (dir === 1) nx = -p.w/2 - nw/2 + 1 - Math.random()*3;
+      else if (dir === 2) ny = -p.h/2 - nh/2 + 1 - Math.random()*3;
+      else ny = p.h/2 + nh/2 - 1 + Math.random()*3;
+      blocks.push({ x: nx, y: ny, w: nw, h: nh, r: (Math.random()-0.5)*0.3, joint: (Math.random()-0.5)*0.8 });
+    }
+    return blocks;
+  }
+
+  function createCreature() {
+    const body = randomBody();
+    return {
+      body: body,
+      x: 20 + Math.random() * (W - 40),
+      y: 20 + Math.random() * (H - 40),
+      vx: (Math.random() - 0.5) * 0.6,
+      vy: (Math.random() - 0.5) * 0.6,
+      hue: Math.random() * 360,
+    };
+  }
+
+  function drawScene(t) {
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(0,255,231,.04)'; ctx.lineWidth = 0.5;
+    for (let gx = 0; gx < W; gx += 12) { ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,H); ctx.stroke(); }
+    for (let gy = 0; gy < H; gy += 12) { ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(W,gy); ctx.stroke(); }
+    for (const cr of creatures) {
+      cr.x += cr.vx; cr.y += cr.vy;
+      if (cr.x < 10 || cr.x > W - 10) cr.vx *= -0.9;
+      if (cr.y < 10 || cr.y > H - 10) cr.vy *= -0.9;
+      cr.x = Math.max(10, Math.min(W - 10, cr.x));
+      cr.y = Math.max(10, Math.min(H - 10, cr.y));
+      cr.vx += (Math.random() - 0.5) * 0.02;
+      cr.vy += (Math.random() - 0.5) * 0.02;
+      cr.vx *= 0.995; cr.vy *= 0.995;
+      for (const other of creatures) {
+        if (other === cr) continue;
+        const dx = cr.x - other.x, dy = cr.y - other.y;
+        const dist = Math.sqrt(dx*dx+dy*dy) || 1;
+        if (dist < 35) { cr.vx += dx/dist*0.04; cr.vy += dy/dist*0.04; }
+      }
+      for (const b of cr.body) {
+        const angle = b.r + b.joint * Math.sin(t*0.003 + b.x*0.5 + cr.hue);
+        ctx.save(); ctx.translate(cr.x + b.x, cr.y + b.y); ctx.rotate(angle);
+        ctx.fillStyle = 'hsla('+cr.hue+',60%,'+(35+b.w*0.5)+'%,0.2)';
+        ctx.fillRect(-b.w/2, -b.h/2, b.w, b.h);
+        ctx.strokeStyle = 'hsla('+(cr.hue+40)+',70%,60%,0.3)';
+        ctx.lineWidth = 0.8; ctx.strokeRect(-b.w/2, -b.h/2, b.w, b.h);
+        ctx.fillStyle = 'rgba(255,45,155,0.25)';
+        ctx.beginPath(); ctx.arc(0,0,1.2,0,Math.PI*2); ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+
+  function resetAll() { creatures = []; for (let i=0;i<CREATURE_COUNT;i++) creatures.push(createCreature()); }
+
+  let animId, frame = 0;
+  function loop() { frame++; drawScene(frame); animId = requestAnimationFrame(loop); }
+
+  window.evolveCreature = function() { resetAll(); frame = 0; };
+  resetAll();
+  animId = requestAnimationFrame(loop);
+
+  const io = new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting) { if (!animId) animId = requestAnimationFrame(loop); }
+    else { cancelAnimationFrame(animId); animId = null; }
+  }, { threshold: 0.1 });
+  const container = c.closest('.case-block') || c.parentElement;
+  if (container) io.observe(container);
+})();
+
+</script>
+</body>
+</html>
